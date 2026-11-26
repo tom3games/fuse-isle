@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FUSE ISLE - 爆弾だけで戦う3Dバトルロイヤル</title>
+<meta name="description" content="銃はない。爆弾だけで50人が戦う島のバトルロイヤル。輸送機から好きな所に降りて、投げて、転がして、拾って投げ返す。CPUと戦うひとり用。PCのブラウザで無料。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FUSE ISLE">
+<meta property="og:title" content="FUSE ISLE - 爆弾だけで戦う3Dバトルロイヤル">
+<meta property="og:description" content="銃はない。爆弾だけで50人が戦う島のバトルロイヤル。PCのブラウザで無料。">
+<meta property="og:url" content="https://tom3games.github.io/fuse-isle/">
+<meta property="og:image" content="https://tom3games.github.io/fuse-isle/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FUSE ISLE - 爆弾だけで戦う3Dバトルロイヤル">
+<meta name="twitter:description" content="銃はない。爆弾だけで50人が戦う島のバトルロイヤル。PCのブラウザで無料。">
+<meta name="twitter:image" content="https://tom3games.github.io/fuse-isle/og.png">
+<link rel="canonical" href="https://tom3games.github.io/fuse-isle/">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=4">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<script>
+  // 起動失敗の保険
+  window.addEventListener('error', e => { const el = document.getElementById('err'); if (el && !window.__fiReady) { el.textContent = '起動に失敗しました: ' + (e.message || e) + ' / ' + navigator.userAgent; el.style.display = 'block' } })
+</script>
+</head>
+<body>
+<div id="view"></div>
+
+<div id="loading"><div class="lt">FUSE ISLE</div><div class="lb"><i id="loadbar"></i></div></div>
+<div id="err"></div>
+
+<section id="title">
+  <div class="logo"><h1>FUSE ISLE</h1><p>NO GUNS.</p></div>
+  <div class="how">
+    <dl>
+      <dt data-k="move">WASD</dt><dd>移動</dd><dt data-k="run">Shift</dt><dd>走る</dd><dt data-k="crouch">C</dt><dd>しゃがむ</dd><dt data-k="jump">Space</dt><dd>跳ぶ</dd>
+      <dt>左を押す</dt><dd>ピンを抜いて握る（導火線が減る）。爆弾が無い時はパンチ</dd><dt>左を離す</dt><dd>投げる</dd><dt>右</dt><dd>着く所を見る／押しながら投げると転がす</dd>
+      <dt data-k="slots">1 2 3 4 5</dt><dd>手投げ・煙・粘着・火炎瓶・地雷</dd><dt>地雷は左</dt><dd>足元に置く。踏むとカチッ→爆発</dd><dt>走り＋しゃがみ</dt><dd>前へ飛び込む（爆風が半分）</dd><dt data-k="pick">E</dt><dd>足元の爆弾を拾って投げ返す</dd><dt data-k="det">Q</dt><dd>付けた粘着を起爆</dd><dt data-k="veh">F</dt><dd>軽トラの乗り降り・輸送機から降りる</dd>
+    </dl>
+    <p class="note">銃はない。島で50人。降りる所は自分で選ぶ（M で地図）。キーボードとマウスで遊ぶ（PC のブラウザ向け）。</p>
+  </div>
+  <div class="go">
+    <button id="start">ひとりで遊ぶ</button>
+    <button id="kset" class="kset">キー設定</button>
+    <div id="online" hidden style="display:none">
+      <p class="oh">友だちと（4人まで・空きは CPU）</p>
+      <input id="oname" maxlength="10" placeholder="名前" autocomplete="off" spellcheck="false">
+      <div class="orow"><button id="omake">部屋をつくる</button></div>
+      <div class="orow"><input id="ocode" maxlength="4" placeholder="あいことば" autocomplete="off" spellcheck="false" inputmode="latin"><button id="ojoin">入る</button></div>
+      <p id="oerr" role="alert"></p>
+    </div>
+  </div>
+</section>
+
+<section id="lobby">
+  <div class="lbox">
+    <p class="lk">部屋のあいことば</p>
+    <div id="lcode">----</div>
+    <div class="lu"><span id="lurl"></span><button id="lcopy">URL を写す</button></div>
+    <ol id="lplayers"></ol>
+    <p id="lnote"></p>
+    <div class="lrow"><button id="lstart">はじめる</button><button id="lleave">抜ける</button></div>
+  </div>
+</section>
+
+<button id="kbtn" class="kset">キー設定</button>
+<section id="hud">
+  <div id="feed"></div>
+  <div class="top"><span class="al"><b id="alive">4</b>残り</span><span id="zone"></span></div>
+  <div class="cross"></div>
+  <div id="hitx"></div>
+  <div id="dirs"></div>
+  <div id="warns"></div>
+  <div id="nums"></div>
+  <div id="fuse"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="k" cx="32" cy="32" r="27"/></svg><span>3.2</span></div>
+  <div id="prompt"><kbd data-k="pick">E</kbd>投げ返す</div>
+  <div id="qhint"><kbd data-k="det">Q</kbd>粘着を起爆</div>
+  <div id="dropx"></div>
+  <div id="fhint"><kbd data-k="veh">F</kbd><span>乗る</span></div>
+  <div id="vhp"><span>軽トラ</span><div class="bar"><i></i></div></div>
+  <div class="vit">
+    <div class="row"><b id="hpnum">100</b><div class="bar hp"><i id="hpbar"></i></div></div>
+    <div class="bar ar"><i id="arbar"></i></div>
+  </div>
+  <div class="slots">
+    <div id="slot-frag" class="slot"><kbd data-k="s1">1</kbd><span>手投げ</span><b>2</b></div>
+    <div id="slot-smoke" class="slot"><kbd data-k="s2">2</kbd><span>煙</span><b>1</b></div>
+    <div id="slot-sticky" class="slot"><kbd data-k="s3">3</kbd><span>粘着</span><b>0</b></div>
+    <div id="slot-molotov" class="slot"><kbd data-k="s4">4</kbd><span>火炎瓶</span><b>0</b></div>
+    <div id="slot-mine" class="slot"><kbd data-k="s5">5</kbd><span>地雷</span><b>0</b></div>
+  </div>
+  <div id="spec">観戦中</div>
+  <div id="tags"></div>
+  <div id="oinfo"></div>
+</section>
+<div id="onet"></div>
+<div id="banner"></div>
+<div id="toast"></div>
+
+<section id="result">
+  <div class="rank">最後のひとり</div>
+  <div class="sub"></div>
+  <div class="st"></div>
+  <button id="again">もう一回</button>
+  <p class="wait">部屋の主が次の試合を始めるのを待っています</p>
+</section>
+
+<script src="js/sfx.js?v=2"></script>
+<script type="module" src="js/game.js?v=3"></script>
+</body>
+</html>
